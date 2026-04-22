@@ -1,3 +1,5 @@
+import math
+
 from odoo import http
 from odoo.addons.website_sale.controllers.main import WebsiteSale
 from odoo.http import request
@@ -35,5 +37,9 @@ class WebsiteSaleController(WebsiteSale):
                 line.x_height_cm = float(height)
             if width:
                 line.x_width_cm = float(width)
+
+            if line.x_height_cm > 0 and line.x_width_cm > 0:
+                area = line.x_height_cm * line.x_width_cm
+                line.product_uom_qty = math.ceil(area)
 
         return response

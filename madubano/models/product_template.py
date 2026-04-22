@@ -29,7 +29,6 @@ class SaleOrderExtended(models.Model):
                 line.x_height_cm = float(height)
             if width:
                 line.x_width_cm = float(width)
-
         return res
 
     def _cart_find_product_line(self, product_id, line_id=None, **kwargs):
@@ -49,11 +48,3 @@ class SaleOrderLine(models.Model):
 
     x_height_cm = fields.Float('Altura (cm)')
     x_width_cm = fields.Float('Anchura (cm)')
-
-    # @api.onchange('height_cm', 'width_cm', 'product_id')
-    # def _compute_custom_price(self):
-    #     for line in self:
-    #         if line.height_cm and line.width_cm:
-    #             area = line.height_cm * line.width_cm
-    #             base_price = line.product_id.lst_price
-    #             line.price_unit = base_price + (area * 0.01)
