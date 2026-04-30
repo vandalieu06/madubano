@@ -1,0 +1,20 @@
+<odoo>
+	<record id="view_order_form_inherit_dimensions" model="ir.ui.view">
+		<field name="name">sale.order.form.dimensions</field>
+		<field name="model">sale.order</field>
+		<field name="inherit_id" ref="sale.view_order_form" />
+		<field name="arch" type="xml">
+			<!-- Insertamos en el tree de order_line -->
+			<xpath expr="//field[@name='order_line']/tree/field[@name='product_uom_qty']" position="after">
+				<field name="x_madu_height_cm" />
+				<field name="x_madu_width_cm" />
+			</xpath>
+
+			<!-- También en el form de cada línea -->
+			<xpath expr="//field[@name='order_line']/form//field[@name='product_uom_qty']" position="after">
+				<field name="x_madu_height_cm" />
+				<field name="x_madu_width_cm" />
+			</xpath>
+		</field>
+	</record>
+</odoo>

@@ -1,0 +1,138 @@
+.madu-loading {
+	text-align: center;
+	padding: 20px;
+	color: #666;
+}
+
+.madu-loading::after {
+	content: "";
+	display: inline-block;
+	width: 16px;
+	height: 16px;
+	margin-left: 8px;
+	border: 2px solid #ccc;
+	border-top-color: #007bff;
+	border-radius: 50%;
+	animation: madu-spin 0.8s linear infinite;
+	vertical-align: middle;
+}
+
+@keyframes madu-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+#madu-stepper {
+	display: flex;
+	gap: 4px;
+	margin-bottom: 20px;
+	overflow-x: auto;
+	padding-bottom: 8px;
+}
+
+#madu-stepper .step {
+	flex: 1;
+	min-width: 80px;
+	padding: 10px 8px;
+	background: #f5f5f5;
+	border-radius: 4px;
+	text-align: center;
+	font-size: 13px;
+	cursor: pointer;
+	transition: all 0.2s ease;
+}
+
+#madu-stepper .step.active {
+	background: #007bff;
+	color: white;
+	font-weight: bold;
+}
+
+#madu-stepper .step.disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+#madu-stepper .step:not(.disabled):hover {
+	background: #e0e0e0;
+}
+
+#madu-stepper .step.active:not(.disabled):hover {
+	background: #0056b3;
+}
+
+#madu-content {
+	min-height: 300px;
+}
+
+#madu-content h2 {
+	margin-bottom: 16px;
+	color: #333;
+}
+
+#madu-content .grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	gap: 12px;
+}
+
+#madu-content .card {
+	padding: 16px;
+	background: #fff;
+	border: 1px solid #ddd;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: all 0.2s ease;
+	text-align: center;
+}
+
+#madu-content .card:hover {
+	border-color: #007bff;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+#madu-content .card img {
+	max-width: 100%;
+	height: auto;
+	margin-bottom: 8px;
+}
+
+#madu-content label {
+	display: block;
+	margin: 12px 0 4px;
+	font-weight: 500;
+}
+
+#madu-content select,
+#madu-content input[type="number"] {
+	width: 100%;
+	padding: 8px 12px;
+	border: 1px solid #ddd;
+	border-radius: 4px;
+	font-size: 14px;
+}
+
+#madu-content button {
+	margin: 8px 4px 0 0;
+	padding: 10px 20px;
+	background: #007bff;
+	color: white;
+	border: none;
+	border-radius: 4px;
+	cursor: pointer;
+	font-size: 14px;
+	transition: background 0.2s ease;
+}
+
+#madu-content button:hover {
+	background: #0056b3;
+}
+
+#madu-content button.secondary {
+	background: #6c757d;
+}
+
+#madu-content button.secondary:hover {
+	background: #545b62;
+}

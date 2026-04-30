@@ -1,0 +1,133 @@
+<?xml version="1.0" ?>
+<odoo>
+	<template id="madubano_home_selector_mampara" name="Maparas Personalizadas">
+		<link rel="stylesheet" href="/madubano_selector/static/css/home.css" />
+		<t t-call="website.layout">
+			<section class="s_mampara_configurator bg-light-gray font-jakarta">
+				<div class="container p-0">
+					<div class="row g-0 min-vh-100">
+						<aside class="col-12 col-lg-3 col-xl-2 bg-white border-end d-flex flex-column sticky-lg-top h-screen-custom">
+							<div class="p-4 border-bottom header-sidebar">
+								<h2 class="h5 fw-bold text-ocean-primary mb-1">MAMPARA A MEDIDA</h2>
+								<p class="text-uppercase small text-muted tracking-widest mb-0" style="font-size: 0.65rem;">Configuración personalizada</p>
+							</div>
+
+							<nav class="flex-grow-1 overflow-auto sidebar-scroll">
+								<div class="list-group list-group-flush">
+									<div class="list-group-item list-group-item-action border-0 border-start border-4 border-sand py-3 bg-sand-light">
+										<div class="d-flex justify-content-between align-items-center">
+											<span class="fw-bold small text-sand tracking-wider">01. APERTURA-SERIE</span>
+											<i class="fa fa-chevron-up text-sand small" />
+										</div>
+									</div>
+									<div class="list-group-item list-group-item-action border-0 border-start border-4 border-transparent py-3 opacity-60">
+										<div class="d-flex justify-content-between align-items-center">
+											<span class="fw-bold small text-muted tracking-wider">02. MODELO</span>
+											<i class="fa fa-chevron-down small" />
+										</div>
+									</div>
+									<div class="list-group-item list-group-item-action border-0 border-start border-4 border-transparent py-3 opacity-60">
+										<div class="d-flex justify-content-between align-items-center">
+											<span class="fw-bold small text-muted tracking-wider">03. POSICIÓN</span>
+											<i class="fa fa-chevron-down small" />
+										</div>
+									</div>
+									<div class="list-group-item list-group-item-action border-0 border-start border-4 border-transparent py-3 opacity-60">
+										<div class="d-flex justify-content-between align-items-center">
+											<span class="fw-bold small text-muted tracking-wider">04. PERFIL</span>
+											<i class="fa fa-chevron-down small" />
+										</div>
+									</div>
+									<div class="list-group-item list-group-item-action border-0 border-start border-4 border-transparent py-3 opacity-60">
+										<div class="d-flex justify-content-between align-items-center">
+											<span class="fw-bold small text-muted tracking-wider">05. VIDRIO</span>
+											<i class="fa fa-chevron-down small" />
+										</div>
+									</div>
+								</div>
+							</nav>
+						</aside>
+
+						<main class="col-12 col-lg-9 col-xl-10 p-4 p-md-5">
+							<div class="max-w-content mx-auto">
+								<header class="mb-5">
+									<div class="d-flex align-items-center gap-3 mb-2">
+										<div class="line-sand" />
+										<span class="text-sand fw-bold small text-uppercase tracking-widest">Selección de Apertura</span>
+									</div>
+									<h1 class="display-4 fw-black text-dark mb-3">
+										PAGINA INICIAL
+										<span class="text-ocean-primary">SERIE</span>
+									</h1>
+									<p class="lead text-muted col-lg-8">Seleccione el sistema de apertura que mejor se adapte a su espacio. Cada serie ha sido diseñada pensando en la funcionalidad y la estética contemporánea.</p>
+								</header>
+
+								<div class="row g-4">
+									<t t-foreach="products" t-as="p">
+										<t t-call="madubano_selector.s_product_view">
+											<t t-set="product_name" t-value="p.name" />
+											<t t-set="product_desc" t-value="p.description" />
+											<t t-set="product_img" t-value="'/web/image/product.template/%s/image_1024' % p.id" />
+											<t t-set="is_selected" t-value="False" />
+										</t>
+									</t>
+								</div>
+							</div>
+						</main>
+					</div>
+				</div>
+			</section>
+		</t>
+	</template>
+
+	<!-- SNIPPETS ONLY TEMPLATES-->
+	<template id="s_product_view">
+		<div t-attf-class="col-4 mb-4">
+			<a t-att-href="product_url or '#'" class="text-decoration-none">
+				<div t-attf-class="card card-mampara #{'border-sand selected' if is_selected else 'border-light'}">
+					<div t-if="is_selected" class="badge-check">
+						<i class="fa fa-check" />
+					</div>
+
+					<div class="card-img-container">
+						<img t-att-src="product_img or '/web/image/mampara_placeholder.png'" t-att-alt="product_name" class="card-img-top" />
+					</div>
+
+					<div class="card-body p-4 d-flex justify-content-between align-items-center">
+						<div>
+							<h3 class="h4 fw-bold mb-1 text-dark" t-esc="product_name" />
+							<p class="small text-muted mb-0" t-esc="product_desc" />
+						</div>
+						<i t-attf-class="fa fa-arrow-right h4 mb-0 #{'text-sand' if is_selected else 'icon-hover'}" />
+					</div>
+				</div>
+			</a>
+		</div>
+	</template>
+
+	<!-- PLAN IMPLEMENTACIÓN -->
+	<template id="template_selector" name="Selector Mamparas">
+		<t t-call="website.layout">
+			<link rel="stylesheet" href="/madubano_selector/static/src/css/selector.css" />
+			<div id="madu-app" class="py-4">
+				<div class="row g-0 min-vh-100">
+					<!-- CONTENIDO PRINCIPAL (75%) -->
+					<main class="col-12 col-lg-9 p-4 p-md-5">
+						<div id="madu-content" />
+					</main>
+					<!-- SIDEBAR (25%) -->
+					<aside class="col-12 col-lg-3 border-end bg-white d-flex flex-column sticky-lg-top h-screen-custom">
+						<div class="p-4 flex-grow-1 overflow-auto sidebar-scroll">
+							<!-- Stepper vertical -->
+							<div id="madu-stepper" class="mb-5" />
+							<!-- Filtros sidebar (oculto por defecto) -->
+							<div id="madu-filters-sidebar" class="d-none">
+								<h6 class="fw-bold text-uppercase small mb-3 text-sand">Filtros</h6>
+							</div>
+						</div>
+					</aside>
+				</div>
+			</div>
+		</t>
+	</template>
+</odoo>

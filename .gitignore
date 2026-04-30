@@ -1,2 +1,12 @@
-__pycache__/
+.kilo/
+
 .ropeproject
+__pycache__/
+
+node_modules/
+package.json
+pnpm-lock.yaml
+.prettierrc
+
+madubano-extra/
+docs/
