@@ -105,23 +105,33 @@
 		</div>
 	</template>
 
-	<!-- PLAN IMPLEMENTACIÓN -->
+	<!-- SELECTOR PRINCIPAL — Hybrid Wizard + Catalog -->
 	<template id="template_selector" name="Selector Mamparas">
 		<t t-call="website.layout">
-			<link rel="stylesheet" href="/madubano_selector/static/src/css/selector.css" />
-			<div id="madu-app" class="py-4">
-				<div class="row g-0 min-vh-100">
-					<aside class="col-12 col-lg-3 border-end bg-white d-flex flex-column sticky-top h-screen-custom order-1 order-lg-2">
-						<div class="p-3 p-md-4 flex-grow-1 overflow-auto sidebar-scroll">
-							<!-- Stepper vertical solamente -->
-							<div id="madu-stepper" class="mb-4" />
-						</div>
-					</aside>
-					<main class="col-12 col-lg-9 p-3 p-md-5 order-2 order-lg-1">
-						<div id="madu-content" />
-					</main>
+			<link rel="stylesheet" href="/madubano_selector/static/src/css/base.css" />
+			<link rel="stylesheet" href="/madubano_selector/static/src/css/layout.css" />
+			<link rel="stylesheet" href="/madubano_selector/static/src/css/components.css" />
+
+			<div id="madu-app">
+				<div id="madu-stepper"></div>
+				<div class="madu-main-layout">
+					<aside id="madu-sidebar" class="d-none"></aside>
+					<main id="madu-content"></main>
 				</div>
 			</div>
+
+			<script src="/madubano_selector/static/src/js/api.js"></script>
+			<script src="/madubano_selector/static/src/js/state.js"></script>
+			<script src="/madubano_selector/static/src/js/stepper.js"></script>
+			<script src="/madubano_selector/static/src/js/components/product-card.js"></script>
+			<script src="/madubano_selector/static/src/js/components/product-grid.js"></script>
+			<script src="/madubano_selector/static/src/js/components/sidebar-filters.js"></script>
+			<script src="/madubano_selector/static/src/js/steps/step-apertura.js"></script>
+			<script src="/madubano_selector/static/src/js/steps/step-modelo.js"></script>
+			<script src="/madubano_selector/static/src/js/steps/step-catalogo.js"></script>
+			<script src="/madubano_selector/static/src/js/steps/step-dimensiones.js"></script>
+			<script src="/madubano_selector/static/src/js/steps/step-resumen.js"></script>
+			<script src="/madubano_selector/static/src/js/app.js"></script>
 		</t>
 	</template>
 </odoo>

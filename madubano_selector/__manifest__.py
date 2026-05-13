@@ -13,8 +13,6 @@
     'assets': {
         'web.assets_frontend': [
             'madubano_selector/static/src/js/custom_sale.js',
-            'madubano_selector/static/src/js/app.js',
-            'madubano_selector/static/src/css/style.css',
         ],
     },
     'license': 'LGPL-3',

@@ -1,0 +1,398 @@
+/* ========================================
+   Layout — Stepper, Sidebar, Grid, Responsive
+   Madubaño Selector
+   ======================================== */
+
+/* ─── APP CONTAINER ─── */
+#madu-app {
+  max-width: 1440px;
+  margin: 0 auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── STEPPER HORIZONTAL ─── */
+#madu-stepper {
+  display: flex;
+  align-items: center;
+  height: var(--stepper-height);
+  padding: 0 24px;
+  background: var(--color-white);
+  border-bottom: 1px solid var(--color-border-light);
+  flex-shrink: 0;
+  gap: 0;
+  overflow-x: auto;
+}
+
+.madu-stepper__step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  cursor: default;
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-light);
+  transition: color var(--transition-fast);
+  position: relative;
+  user-select: none;
+}
+
+.madu-stepper__step:not(.madu-stepper__step--disabled) {
+  cursor: pointer;
+}
+
+.madu-stepper__step:hover:not(.madu-stepper__step--disabled):not(.madu-stepper__step--active) {
+  color: var(--color-text-muted);
+}
+
+.madu-stepper__step--completed {
+  color: var(--color-primary);
+}
+
+.madu-stepper__step--active {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.madu-stepper__step--disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.madu-stepper__number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  flex-shrink: 0;
+  border: 2px solid var(--color-border);
+  color: var(--color-text-light);
+  background: var(--color-white);
+  transition: all var(--transition-normal);
+}
+
+.madu-stepper__step--completed .madu-stepper__number {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-white);
+}
+
+.madu-stepper__step--active .madu-stepper__number {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.madu-stepper__step--disabled .madu-stepper__number {
+  border-color: var(--color-border-light);
+  color: var(--color-text-light);
+  background: var(--color-bg);
+}
+
+.madu-stepper__connector {
+  flex: 1;
+  min-width: 24px;
+  height: 2px;
+  background: var(--color-border-light);
+  margin: 0 4px;
+  flex-shrink: 1;
+}
+
+.madu-stepper__connector--completed {
+  background: var(--color-primary);
+}
+
+/* ─── MAIN LAYOUT ─── */
+.madu-main-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  flex: 1;
+  min-height: 0;
+}
+
+.madu-main-layout--with-sidebar {
+  grid-template-columns: var(--sidebar-width) 1fr;
+}
+
+/* ─── SIDEBAR ─── */
+#madu-sidebar {
+  background: var(--color-white);
+  border-right: 1px solid var(--color-border-light);
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - var(--stepper-height));
+  position: sticky;
+  top: var(--stepper-height);
+  overflow: hidden;
+}
+
+#madu-sidebar.d-none {
+  display: none;
+}
+
+.madu-sidebar__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-border-light);
+  flex-shrink: 0;
+}
+
+.madu-sidebar__title {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.madu-sidebar__clear {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+}
+
+.madu-sidebar__clear:hover {
+  color: var(--color-danger);
+  background: rgba(220, 53, 69, 0.05);
+}
+
+.madu-sidebar__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+.madu-sidebar__body::-webkit-scrollbar {
+  width: 4px;
+}
+
+.madu-sidebar__body::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 4px;
+}
+
+.madu-sidebar__body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.madu-sidebar__footer {
+  padding: 12px 20px;
+  border-top: 1px solid var(--color-border-light);
+  flex-shrink: 0;
+}
+
+.madu-sidebar__back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 16px;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  background: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.madu-sidebar__back:hover {
+  color: var(--color-text);
+  border-color: var(--color-text-muted);
+  background: var(--color-bg);
+}
+
+/* ─── CONTENT ─── */
+#madu-content {
+  padding: 32px 40px;
+  min-height: calc(100vh - var(--stepper-height));
+}
+
+.madu-main-layout--with-sidebar #madu-content {
+  min-height: calc(100vh - var(--stepper-height));
+}
+
+/* ─── PRODUCT GRID ─── */
+.madu-product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.madu-product-grid__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.madu-product-grid__count {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.madu-product-grid__footer {
+  display: flex;
+  justify-content: center;
+  padding: 24px 0;
+}
+
+/* ─── ACTIVE FILTERS BAR ─── */
+.madu-active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+/* ─── LOADING ─── */
+.madu-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 60px 20px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-base);
+}
+
+.madu-loading__spinner {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: madu-spin 0.6s linear infinite;
+}
+
+@keyframes madu-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ─── SKELETON ─── */
+.madu-skeleton {
+  background: linear-gradient(90deg, var(--color-border-light) 25%, #f0f0f0 50%, var(--color-border-light) 75%);
+  background-size: 200% 100%;
+  animation: madu-shimmer 1.5s ease-in-out infinite;
+  border-radius: var(--radius-md);
+}
+
+@keyframes madu-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.madu-skeleton--card {
+  height: 320px;
+}
+
+.madu-skeleton--text {
+  height: 16px;
+  width: 60%;
+  margin-bottom: 8px;
+}
+
+.madu-skeleton--text-short {
+  height: 16px;
+  width: 40%;
+}
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 1199.98px) {
+  #madu-content {
+    padding: 24px 28px;
+  }
+
+  .madu-product-grid {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .madu-main-layout--with-sidebar {
+    grid-template-columns: 1fr;
+  }
+
+  #madu-sidebar {
+    position: fixed;
+    top: var(--stepper-height);
+    left: 0;
+    width: var(--sidebar-width);
+    z-index: 1000;
+    box-shadow: var(--shadow-lg);
+    transform: translateX(-100%);
+    transition: transform var(--transition-normal);
+  }
+
+  #madu-sidebar.madu-sidebar--open {
+    transform: translateX(0);
+  }
+
+  #madu-sidebar.d-none {
+    display: flex;
+    transform: translateX(-100%);
+  }
+
+  #madu-content {
+    padding: 20px;
+  }
+
+  .madu-product-grid {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  #madu-stepper {
+    padding: 0 12px;
+  }
+
+  .madu-stepper__step {
+    padding: 8px 10px;
+    font-size: var(--font-size-xs);
+  }
+
+  .madu-stepper__number {
+    width: 24px;
+    height: 24px;
+    font-size: 0.625rem;
+  }
+
+  #madu-content {
+    padding: 16px;
+  }
+
+  .madu-product-grid {
+    grid-template-columns: 1fr;
+  }
+}

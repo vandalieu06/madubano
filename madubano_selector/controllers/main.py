@@ -9,8 +9,10 @@ from odoo.tools.float_utils import float_round
 ALLOWED_ACTIONS = [
     'get_categories',
     'get_attributes',
+    'get_available_attributes',
     'search_products',
     'get_product_detail',
+    'get_featured_products',
     'create_quotation',
 ]
 
@@ -104,10 +106,14 @@ class MadubanoSelectorController(http.Controller):
             result = self._get_categories(params)
         elif action == 'get_attributes':
             result = self._get_attributes(params)
+        elif action == 'get_available_attributes':
+            result = self._get_available_attributes(params)
         elif action == 'search_products':
             result = self._search_products(params)
         elif action == 'get_product_detail':
             result = self._get_product_detail(params)
+        elif action == 'get_featured_products':
+            result = self._get_featured_products(params)
         elif action == 'create_quotation':
             result = self._create_quotation(params)
         else:
@@ -187,52 +193,75 @@ class MadubanoSelectorController(http.Controller):
 
     def _get_attributes(self, payload):
         category_ids = payload.get('category_ids', [])
+        category_ids = [int(cid) for cid in category_ids if cid]
 
-        names = [
-            'Acristalamiento',
-            'Posición',
-            'Acabados',
-            'Decorados',
+        domain = [
+            ('sale_ok', '=', True),
+            ('website_published', '=', True),
         ]
+        if category_ids:
+            domain.append(('public_categ_ids', 'in', category_ids))
 
-        attributes = (
-            request.env['product.attribute'].sudo().search([('name', 'in', names)])
+        products = request.env['product.product'].sudo().search(domain)
+
+        if not products:
+            return {}
+
+        attr_values = products.product_template_attribute_value_ids.mapped(
+            'product_attribute_value_id'
         )
 
         result = {}
-
-        for attr in attributes:
-            if category_ids:
-                category_ids = [int(cid) for cid in category_ids if cid]
-                products = (
-                    request.env['product.product']
-                    .sudo()
-                    .search(
-                        [
-                            ('public_categ_ids', 'in', category_ids),
-                            ('sale_ok', '=', True),
-                            ('website_published', '=', True),
-                        ]
-                    )
-                )
-
-                available_values = products.mapped(
-                    'product_template_attribute_value_ids.product_attribute_value_id'
-                ).filtered(lambda v: v.attribute_id.id == attr.id)
-
-                values = available_values
-            else:
-                values = attr.value_ids
-
-            result[attr.name] = [
-                {
-                    'id': val.id,
-                    'name': val.name,
-                }
-                for val in values
-            ]
+        for val in attr_values.sorted(key=lambda v: v.attribute_id.name):
+            attr_name = val.attribute_id.name
+            if attr_name not in result:
+                result[attr_name] = []
+            result[attr_name].append({
+                'id': val.id,
+                'name': val.name,
+            })
 
         return result
+
+    def _get_available_attributes(self, payload):
+        category_ids = payload.get('category_ids', [])
+        selected_attr_value_ids = payload.get('attribute_value_ids', [])
+        category_ids = [int(cid) for cid in category_ids if cid]
+        selected_attr_value_ids = [int(v) for v in selected_attr_value_ids if v]
+
+        domain = [
+            ('sale_ok', '=', True),
+            ('website_published', '=', True),
+        ]
+        if category_ids:
+            domain.append(('public_categ_ids', 'in', category_ids))
+        if selected_attr_value_ids:
+            domain.append((
+                'product_template_attribute_value_ids.product_attribute_value_id',
+                'in',
+                selected_attr_value_ids,
+            ))
+
+        products = request.env['product.product'].sudo().search(domain)
+
+        if not products:
+            return {'attributes': {}}
+
+        attr_values = products.product_template_attribute_value_ids.mapped(
+            'product_attribute_value_id'
+        )
+
+        result = {}
+        for val in attr_values.sorted(key=lambda v: v.attribute_id.name):
+            attr_name = val.attribute_id.name
+            if attr_name not in result:
+                result[attr_name] = []
+            result[attr_name].append({
+                'id': val.id,
+                'name': val.name,
+            })
+
+        return {'attributes': result}
 
     def _search_products(self, payload):
         category_ids = payload.get('category_ids', [])
@@ -286,6 +315,8 @@ class MadubanoSelectorController(http.Controller):
                     'name': p.display_name,
                     'price': p.lst_price,
                     'image': f'/web/image/product.product/{p.id}/image_1920',
+                    'image_thumbnail': f'/web/image/product.product/{p.id}/image_128',
+                    'attribute_value_ids': p.product_template_attribute_value_ids.mapped('product_attribute_value_id').ids,
                 }
                 for p in products
             ],
@@ -297,6 +328,26 @@ class MadubanoSelectorController(http.Controller):
                 'has_next': has_next,
                 'has_prev': has_prev,
             }
+        }
+
+    def _get_featured_products(self, payload):
+        limit = int(payload.get('limit', 8))
+        products = request.env['product.product'].sudo().search([
+            ('sale_ok', '=', True),
+            ('website_published', '=', True),
+        ], limit=limit)
+
+        return {
+            'products': [
+                {
+                    'id': p.id,
+                    'name': p.display_name,
+                    'price': p.lst_price,
+                    'image': f'/web/image/product.product/{p.id}/image_1920',
+                    'image_thumbnail': f'/web/image/product.product/{p.id}/image_128',
+                }
+                for p in products
+            ],
         }
 
     def _get_product_detail(self, payload):
