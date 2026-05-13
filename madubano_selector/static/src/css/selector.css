@@ -52,15 +52,15 @@
 }
 
 .step-vertical:hover:not(.disabled) {
-    background-color: #f8f9fa;
-    border-left-color: #0d6efd;
+	background-color: #f8f9fa;
+	border-left-color: #c5a267;
 }
 
 .step-vertical.active {
-    border-left-color: #0d6efd;
-    background-color: #e7f1ff;
-    font-weight: 600;
-    color: #0d6efd;
+	border-left-color: #c5a267;
+	background-color: #fdf9f2;
+	font-weight: 600;
+	color: #c5a267;
 }
 
 .step-vertical.disabled {
@@ -77,31 +77,82 @@
     transform: rotate(180deg);
 }
 
-/* Filtros sidebar */
-#madu-filters-sidebar .form-select {
-    border: none;
-    border-bottom: 1px solid #dee2e6;
-    border-radius: 0;
-    padding: 0.375rem 0;
-    background-color: transparent;
-    box-shadow: none;
-    font-size: 0.8125rem;
+/* Filtros integrados en contenido principal */
+.madu-filters-section {
+  background: #f8f9fa;
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  border: 1px solid #dee2e6;
 }
 
-#madu-filters-sidebar .form-select:focus {
-    border-bottom-color: #c8a45c;
-    box-shadow: none;
-    outline: none;
+.madu-filters-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  cursor: pointer;
+  user-select: none;
 }
 
-#madu-filters-sidebar .form-select-sm {
-    font-size: 0.8125rem;
-    border-radius: 0.375rem;
+.madu-filters-header:hover .madu-filters-toggle-icon {
+	color: #c5a267;
 }
 
-#madu-filters-sidebar label {
-    color: #495057;
-    margin-bottom: 0.25rem;
+.madu-filters-toggle-icon {
+  transition: transform 0.3s ease;
+  color: #495057;
+}
+
+.madu-filters-toggle-icon.collapsed {
+  transform: rotate(-90deg);
+}
+
+.madu-filters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.madu-filters-grid .form-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #495057;
+  margin-bottom: 0.375rem;
+}
+
+.madu-filters-grid .form-select {
+  border: 1px solid #dee2e6;
+  border-radius: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  background-color: white;
+}
+
+.madu-filters-grid .form-select:focus {
+	border-color: #c5a267;
+	box-shadow: 0 0 0 0.2rem rgba(197, 162, 103, 0.15);
+	outline: none;
+}
+
+.madu-filters-count {
+  font-size: 0.875rem;
+  color: #6c757d;
+  margin-left: 0.5rem;
+}
+
+/* Ajuste de margen para productos cuando filtros están expandidos */
+.madu-products-section {
+  margin-top: 1rem;
+}
+
+/* Estilos para badge de filtros activos */
+.bg-sand {
+	background-color: #c5a267;
+}
+
+.text-dark {
+  color: #212529 !important;
 }
 
 /* Cards de producto estilo ecommerce */
@@ -137,16 +188,16 @@
 }
 
 .madu-loading::after {
-    content: '';
-    display: inline-block;
-    width: 1.2rem;
-    height: 1.2rem;
-    margin-left: 0.5rem;
-    border: 2px solid #dee2e6;
-    border-top-color: #0d6efd;
-    border-radius: 50%;
-    animation: spin 0.6s linear infinite;
-    vertical-align: middle;
+	content: '';
+	display: inline-block;
+	width: 1.2rem;
+	height: 1.2rem;
+	margin-left: 0.5rem;
+	border: 2px solid #dee2e6;
+	border-top-color: #c5a267;
+	border-radius: 50%;
+	animation: spin 0.6s linear infinite;
+	vertical-align: middle;
 }
 
 @keyframes spin {
@@ -159,8 +210,33 @@
 @media (max-width: 991.98px) {
     .h-screen-custom {
         height: auto;
-        position: relative !important;
+        /* Mantener sticky behavior en móvil */
     }
+
+    #madu-stepper {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .step-vertical {
+        border-left: 3px solid transparent;
+        border-bottom: none;
+        padding: 1rem;
+        font-size: 0.95rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .step-vertical:hover:not(.disabled) {
+        border-left-color: #c5a267;
+    }
+
+    .step-vertical.active {
+        border-left-color: #c5a267;
+        border-bottom-color: transparent;
+        background-color: #fdf9f2;
+    }
+}
 
     #madu-stepper {
         display: flex;
@@ -176,7 +252,7 @@
 
     .step-vertical.active {
         border-left-color: transparent;
-        border-bottom-color: #0d6efd;
+        border-bottom-color: #c5a267;
     }
 }
 
@@ -193,17 +269,40 @@
 
 /* Estilos para botones */
 .btn-sand {
-    background-color: #c8a45c;
-    border-color: #c8a45c;
-    color: white;
+	background-color: #c5a267;
+	border-color: #c5a267;
+	color: white;
 }
 
 .btn-sand:hover {
-    background-color: #b8934f;
-    border-color: #b8934f;
-    color: white;
+	background-color: #b08d4f;
+	border-color: #b08d4f;
+	color: white;
 }
 
 .text-sand {
-    color: #c8a45c !important;
+	color: #c5a267 !important;
+}
+
+/* Golden theme override for Bootstrap buttons */
+.btn-primary {
+    background-color: #c5a267 !important;
+    border-color: #c5a267 !important;
+}
+.btn-primary:hover {
+    background-color: #b08d4f !important;
+    border-color: #b08d4f !important;
+}
+
+/* Summary view enhancements */
+#madu-content .card {
+    border-radius: 0.75rem;
+}
+
+#madu-content .bg-gradient {
+    background: linear-gradient(135deg, #fdf9f2 0%, #fff 100%) !important;
+}
+
+#madu-content .text-sand {
+    color: #c5a267 !important;
 }

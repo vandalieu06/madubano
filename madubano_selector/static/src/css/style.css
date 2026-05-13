@@ -11,7 +11,7 @@
 	height: 16px;
 	margin-left: 8px;
 	border: 2px solid #ccc;
-	border-top-color: #007bff;
+	border-top-color: #c5a267;
 	border-radius: 50%;
 	animation: madu-spin 0.8s linear infinite;
 	vertical-align: middle;
@@ -44,7 +44,7 @@
 }
 
 #madu-stepper .step.active {
-	background: #007bff;
+	background: #c5a267;
 	color: white;
 	font-weight: bold;
 }
@@ -59,7 +59,7 @@
 }
 
 #madu-stepper .step.active:not(.disabled):hover {
-	background: #0056b3;
+	background: #b08d4f;
 }
 
 #madu-content {
@@ -88,7 +88,7 @@
 }
 
 #madu-content .card:hover {
-	border-color: #007bff;
+	border-color: #c5a267;
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
@@ -116,7 +116,7 @@
 #madu-content button {
 	margin: 8px 4px 0 0;
 	padding: 10px 20px;
-	background: #007bff;
+	background: #c5a267;
 	color: white;
 	border: none;
 	border-radius: 4px;
@@ -126,7 +126,7 @@
 }
 
 #madu-content button:hover {
-	background: #0056b3;
+	background: #b08d4f;
 }
 
 #madu-content button.secondary {

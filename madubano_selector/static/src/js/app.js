@@ -20,9 +20,17 @@ let state = {
 	producto: null,
 	producto_nombre: null,
 	producto_precio: null,
+	producto_imagen: null,
 	dimensiones: {
 		height: null,
 		width: null,
+	},
+	pagination: {
+		current_page: 1,
+		products: [], // Array to accumulate all loaded products
+		total_count: 0,
+		has_next: false,
+		loading_more: false,
 	},
 };
 
@@ -156,7 +164,7 @@ function api(action, payload = {}) {
 }
 
 function renderStepper() {
-	const steps = ["Apertura-Serie", "Modelo", "Filtros", "Productos", "Dimensiones", "Resumen"];
+	const steps = ["Apertura-Serie", "Modelo", "Filtros", "Dimensiones", "Resumen"];
 
 	const container = document.getElementById("madu-stepper");
 	if (!container) return;
@@ -166,13 +174,11 @@ function renderStepper() {
 			const stepNum = i + 1;
 			const active = state.step === stepNum ? "active" : "";
 			const disabled = !canGoToStep(stepNum) ? "disabled" : "";
-			const isFiltros = stepNum === 3;
 			return `
-			<div class="step-vertical ${active} ${disabled} d-flex align-items-center" data-step="${stepNum}" onclick="goToStep(${stepNum})">
-				<span class="me-auto">${stepNum}. ${escapeHtml(s)}</span>
-				${isFiltros ? `<i class="fa fa-chevron-down small ms-2 toggle-filters" onclick="toggleFilters(event)"></i>` : ""}
-			</div>
-		`;
+      <div class="step-vertical ${active} ${disabled} d-flex align-items-center" data-step="${stepNum}" onclick="goToStep(${stepNum})">
+        <span class="me-auto">${stepNum}. ${escapeHtml(s)}</span>
+      </div>
+    `;
 		})
 		.join("");
 
@@ -188,76 +194,23 @@ function goToStep(stepNum) {
 	state.step = stepNum;
 	logStepChange(from, stepNum);
 	saveState();
-
-	// Mostrar sidebar de filtros en pasos 3 (Filtros) y 4 (Productos)
-	const sidebar = document.getElementById("madu-filters-sidebar");
-	if (sidebar) {
-		if (stepNum === 3 || stepNum === 4) {
-			sidebar.classList.remove("d-none");
-			if (!filterAttributes) loadFilterAttributes();
-			else renderFiltersSidebar();
-		} else {
-			sidebar.classList.add("d-none");
-		}
-	}
-
 	render();
-}
-
-function toggleFilters(e) {
-	e.stopPropagation();
-	const sidebar = document.getElementById("madu-filters-sidebar");
-	if (!sidebar) return;
-	sidebar.classList.toggle("d-none");
-	if (!sidebar.classList.contains("d-none")) {
-		if (!filterAttributes) loadFilterAttributes();
-		else renderFiltersSidebar();
-	}
 }
 
 function loadFilterAttributes() {
 	if (filterAttributes) {
-		renderFiltersSidebar();
-		return;
+		return Promise.resolve();
 	}
 	const category_ids = [state.apertura, state.modelo].filter(Boolean);
-	api("get_attributes", { category_ids }).then((res) => {
-		if (handleError(res)) return;
+	return api("get_attributes", { category_ids }).then((res) => {
+		if (handleError(res)) {
+			// Evitar reintentos infinitos
+			filterAttributes = {};
+			return;
+		}
 		filterAttributes = res;
-		renderFiltersSidebar();
+		log("Filter attributes loaded", res);
 	});
-}
-
-function renderFiltersSidebar() {
-	const container = document.getElementById("madu-filters-sidebar");
-	if (!container || !filterAttributes) return;
-
-	container.innerHTML = `
-		<h6 class="fw-bold text-uppercase small mb-3 text-sand">Filtros</h6>
-		${Object.keys(filterAttributes)
-			.map((key) => {
-				const safeKey = key.toLowerCase();
-				return `
-				<div class="mb-3">
-					<label class="form-label small fw-bold">${escapeHtml(key)}</label>
-					<select class="form-select form-select-sm" onchange="setFiltro('${escapeHtml(key)}', this.value)">
-						<option value="">Todos</option>
-						${(filterAttributes[key] || [])
-							.map(
-								(v) => `
-							<option value="${escapeAttr(v.id)}" ${state.filtros[safeKey] == v.id ? "selected" : ""}>
-								${escapeHtml(v.name)}
-							</option>
-						`,
-							)
-							.join("")}
-					</select>
-				</div>
-			`;
-			})
-			.join("")}
-	`;
-	log("Filters sidebar rendered");
 }
 
 function render() {
@@ -275,12 +228,9 @@ function render() {
 			renderFiltros();
 			break;
 		case 4:
-			renderProductos();
-			break;
-		case 5:
 			renderDimensiones();
 			break;
-		case 6:
+		case 5:
 			renderResumen();
 			break;
 	}
@@ -315,7 +265,7 @@ function renderApertura() {
             <div class="col">
               <div class="card h-100 shadow-sm border-0 text-center p-3" data-action="select-apertura" data-id="${escapeAttr(c.id)}" data-name="${escapeAttr(c.name)}" style="cursor: pointer; min-height: 200px;">
                 <div class="d-flex align-items-center justify-content-center mb-2" style="height: 100px;">
-                  ${c.image ? `<img src="${c.image}" class="img-fluid" style="max-height: 100%; max-width: 100%; object-fit: contain;" alt="${escapeAttr(c.name)}" />` : ''}
+                  ${c.image ? `<img src="${c.image}" class="img-fluid" style="max-height: 100%; max-width: 100%; object-fit: contain;" alt="${escapeAttr(c.name)}" />` : ""}
                 </div>
                 <div class="card-body d-flex align-items-center justify-content-center p-0">
                   <h6 class="card-title fw-bold mb-0">${escapeHtml(c.name)}</h6>
@@ -397,20 +347,274 @@ function renderFiltros() {
 	const container = document.getElementById("madu-content");
 	if (!container) return;
 
-	// Mostrar sidebar de filtros y cargar atributos si no están cargados
-	const sidebar = document.getElementById("madu-filters-sidebar");
-	if (sidebar) sidebar.classList.remove("d-none");
+	// Cargar atributos si no están disponibles
 	if (!filterAttributes) {
-		loadFilterAttributes();
-	} else {
-		renderFiltersSidebar();
+		setLoading(container, "Cargando filtros...");
+		loadFilterAttributes().then(() => {
+			// Recursión segura: una vez cargados, volver a renderizar
+			renderFiltros();
+		});
+		return;
 	}
 
-	container.innerHTML = `
-    <h2>Filtros</h2>
-    <p class="text-muted">Usa el panel de filtros en el sidebar izquierdo para refinar tu búsqueda.</p>
-    <button class="btn btn-primary" onclick="goProductos()">Ver productos</button>
+	// Obtener productos iniciales según filtros aplicados
+	const attribute_value_ids = Object.values(state.filtros || {}).filter(Boolean);
+
+	setLoading(container, "Cargando productos...");
+
+	api("search_products", {
+		category_ids: [state.apertura, state.modelo].filter(Boolean),
+		attribute_value_ids,
+		page: 1,
+		limit: 20,
+	}).then((res) => {
+		if (handleError(res)) return;
+
+		const products = res.products || [];
+		const pagination = res.pagination || {};
+
+		// Update pagination state
+		state.pagination.current_page = pagination.current_page || 1;
+		state.pagination.products = products; // Reset products array for initial load
+		state.pagination.total_count = pagination.total_count || 0;
+		state.pagination.has_next = pagination.has_next || false;
+
+		const hasFiltersApplied = Object.values(state.filtros || {}).some((v) => v !== null);
+
+		// Construir keys ordenadas
+		const filterKeys = Object.keys(filterAttributes || {}).sort((a, b) => {
+			const order = ["Acristalamiento", "Posicion", "Acabados", "Decorados"];
+			return order.indexOf(a) - order.indexOf(b);
+		});
+
+		// Renderizar sección completa
+		container.innerHTML = `
+      <div class="madu-selector-step">
+        <h2 class="mb-3">Filtros y Productos</h2>
+
+        <!-- Sección de Filtros Desplegable -->
+        <div class="madu-filters-section">
+          <div class="madu-filters-header" onclick="toggleFiltersSection()">
+            <div class="d-flex align-items-center">
+              <i class="fa fa-chevron-down madu-filters-toggle-icon me-2" id="madu-filters-chevron"></i>
+              <h5 class="mb-0 fw-bold">Filtrar productos</h5>
+              ${hasFiltersApplied ? '<span class="badge bg-sand text-dark ms-2">Filtros activos</span>' : ""}
+            </div>
+            <span class="madu-filters-count" id="madu-products-count">${state.pagination.total_count} productos</span>
+          </div>
+
+          <div id="madu-filters-body" class="madu-filters-grid">
+            ${filterKeys
+				.map((key) => {
+					const safeKey = key.toLowerCase();
+					const options = (filterAttributes[key] || [])
+						.map(
+							(v) => `
+                  <option value="${v.id}" ${state.filtros[safeKey] == v.id ? "selected" : ""}>
+                    ${escapeHtml(v.name)}
+                  </option>
+                `,
+						)
+						.join("");
+
+					return `
+                <div class="mb-0">
+                  <label class="form-label" for="filter-${safeKey}">${escapeHtml(key)}</label>
+                  <select
+                    class="form-select"
+                    id="filter-${safeKey}"
+                    onchange="setFiltro('${escapeHtml(key)}', this.value)"
+                  >
+                    <option value="">Todos</option>
+                    ${options}
+                  </select>
+                </div>
+              `;
+				})
+				.join("")}
+          </div>
+        </div>
+
+        <!-- Sección de Productos -->
+        <div class="madu-products-section">
+          ${
+				state.pagination.products.length === 0
+					? `
+                <div class="alert alert-warning">
+                  <i class="fa fa-exclamation-triangle me-2"></i>
+                  No se encontraron productos con los filtros seleccionados.
+                </div>
+              `
+					: `
+                <div class="mb-3 text-muted">
+                  <small>Mostrando ${state.pagination.products.length} de ${state.pagination.total_count} productos</small>
+                </div>
+                <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+                  ${state.pagination.products
+						.map(
+							(p) => `
+                    <div class="col">
+                      <div class="card h-100 shadow-sm border-0"
+                           data-action="select-producto"
+                           data-id="${escapeAttr(p.id)}"
+                           data-name="${escapeAttr(p.name)}"
+                           data-price="${escapeAttr(p.price)}"
+                           data-image="${escapeAttr(p.image)}"
+                           style="cursor: pointer;">
+                        <div class="card-img-top-wrapper p-3" style="height: 200px; display: flex; align-items: center; justify-content: center;">
+                          <img src="${p.image}" class="img-fluid" alt="${escapeHtml(p.name)}" style="max-height: 100%; object-fit: contain;" />
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                          <h5 class="card-title fw-bold">${escapeHtml(p.name)}</h5>
+                          <p class="card-text text-sand fw-bold fs-4 mt-auto">${parseNumber(p.price).toFixed(2)}€</p>
+                        </div>
+                      </div>
+                    </div>
+                  `,
+						)
+						.join("")}
+                </div>
+
+                ${
+					state.pagination.has_next
+						? `
+                  <div class="text-center mt-4">
+                    <button class="btn btn-primary" onclick="loadMoreProducts()" ${state.pagination.loading_more ? "disabled" : ""}>
+                      ${state.pagination.loading_more ? '<i class="fa fa-spinner fa-spin me-2"></i>Cargando...' : "Cargar Más Productos"}
+                    </button>
+                  </div>
+                `
+						: ""
+				}
+              `
+			}
+        </div>
+      </div>
+    `;
+
+		// Inicializar estado del toggle de filtros (expandido por defecto)
+		const chevron = document.getElementById("madu-filters-chevron");
+		if (chevron) {
+			chevron.classList.remove("collapsed");
+			const body = document.getElementById("madu-filters-body");
+			if (body) body.style.display = "grid";
+		}
+	});
+}
+
+function toggleFiltersSection() {
+	const body = document.getElementById("madu-filters-body");
+	const chevron = document.getElementById("madu-filters-chevron");
+
+	if (!body || !chevron) return;
+
+	const isCollapsed = body.style.display === "none";
+
+	if (isCollapsed) {
+		body.style.display = "grid";
+		chevron.classList.remove("collapsed");
+	} else {
+		body.style.display = "none";
+		chevron.classList.add("collapsed");
+	}
+}
+
+function renderProductsSection() {
+	const productsSection = document.querySelector(".madu-products-section");
+	if (!productsSection) return;
+
+	productsSection.innerHTML = `
+    ${
+		state.pagination.products.length === 0
+			? `
+          <div class="alert alert-warning">
+            <i class="fa fa-exclamation-triangle me-2"></i>
+            No se encontraron productos con los filtros seleccionados.
+          </div>
+        `
+			: `
+          <div class="mb-3 text-muted">
+            <small>Mostrando ${state.pagination.products.length} de ${state.pagination.total_count} productos</small>
+          </div>
+          <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+            ${state.pagination.products
+				.map(
+					(p) => `
+                  <div class="col">
+                    <div class="card h-100 shadow-sm border-0"
+                         data-action="select-producto"
+                         data-id="${escapeAttr(p.id)}"
+                         data-name="${escapeAttr(p.name)}"
+                         data-price="${escapeAttr(p.price)}"
+                         data-image="${escapeAttr(p.image)}"
+                         style="cursor: pointer;">
+                      <div class="card-img-top-wrapper p-3" style="height: 200px; display: flex; align-items: center; justify-content: center;">
+                        <img src="${p.image}" class="img-fluid" alt="${escapeHtml(p.name)}" style="max-height: 100%; object-fit: contain;" />
+                      </div>
+                      <div class="card-body d-flex flex-column">
+                        <h5 class="card-title fw-bold">${escapeHtml(p.name)}</h5>
+                        <p class="card-text text-sand fw-bold fs-4 mt-auto">${parseNumber(p.price).toFixed(2)}€</p>
+                      </div>
+                    </div>
+                  </div>
+                `,
+				)
+				.join("")}
+          </div>
+          ${
+				state.pagination.has_next
+					? `
+                <div class="text-center mt-4">
+                  <button class="btn btn-primary" onclick="loadMoreProducts()" ${state.pagination.loading_more ? "disabled" : ""}>
+                    ${state.pagination.loading_more ? '<i class="fa fa-spinner fa-spin me-2"></i>Cargando...' : '<i class="fa fa-plus me-2"></i>Cargar Más Productos'}
+                  </button>
+                </div>
+              `
+					: ""
+			}
+        `
+	}
   `;
+
+	// Actualizar contador
+	const countEl = document.getElementById("madu-products-count");
+	if (countEl) {
+		countEl.textContent = `${state.pagination.total_count} productos`;
+	}
+}
+
+function loadMoreProducts() {
+	if (state.pagination.loading_more || !state.pagination.has_next) return;
+
+	state.pagination.loading_more = true;
+	renderProductsSection(); // Show loading state
+
+	const attribute_value_ids = Object.values(state.filtros || {}).filter(Boolean);
+	const nextPage = state.pagination.current_page + 1;
+
+	api("search_products", {
+		category_ids: [state.apertura, state.modelo].filter(Boolean),
+		attribute_value_ids,
+		page: nextPage,
+		limit: 20,
+	}).then((res) => {
+		if (handleError(res)) {
+			state.pagination.loading_more = false;
+			renderProductsSection();
+			return;
+		}
+
+		const newProducts = res.products || [];
+		const pagination = res.pagination || {};
+
+		// Append new products to existing array
+		state.pagination.products = [...state.pagination.products, ...newProducts];
+		state.pagination.current_page = pagination.current_page || nextPage;
+		state.pagination.has_next = pagination.has_next || false;
+		state.pagination.loading_more = false;
+
+		renderProductsSection();
+	});
 }
 
 function setFiltro(key, value) {
@@ -419,87 +623,64 @@ function setFiltro(key, value) {
 	debounceTimer = setTimeout(() => {
 		const safeKey = escapeHtml(key).toLowerCase();
 		const validValue = parseNumber(value, 0) || null;
+
 		if (state.filtros) {
 			state.filtros[safeKey] = validValue;
 		}
+
 		log("Filtro set", { key: safeKey, value: validValue });
 		saveState();
 
-		// Actualizar productos automáticamente si estamos en paso 4
-		if (state.step === 4) {
-			renderProductos();
+		// Actualizar productos inmediatamente si estamos en paso 3
+		if (state.step === 3) {
+			render();
 		}
 	}, 300);
 }
 
-function goProductos() {
+function saveDimensiones() {
+	const heightEl = document.getElementById("height");
+	const widthEl = document.getElementById("width");
+
+	const height = parseNumber(heightEl?.value, 0);
+	const width = parseNumber(widthEl?.value, 0);
+
+	if (height <= 0 || width <= 0) {
+		alert("Dimensiones inválidas");
+		return;
+	}
+
+	if (height < MIN_DIMENSION || width < MIN_DIMENSION) {
+		alert(`Las dimensiones deben ser al menos ${MIN_DIMENSION} cm`);
+		return;
+	}
+
+	if (height > MAX_DIMENSION || width > MAX_DIMENSION) {
+		alert(`Las dimensiones no pueden superar ${MAX_DIMENSION} cm`);
+		return;
+	}
+
 	const from = state.step;
-	state.step = 4;
-	logStepChange(from, 4);
+	state.dimensiones = { height, width };
+	state.step = 5;
+	logStepChange(from, 5);
+	log("Dimensiones saved", { height, width });
 	saveState();
 	render();
 }
 
-function renderProductos() {
-	const container = document.getElementById("madu-content");
-	if (!container) return;
-
-	setLoading(container, "Buscando productos...");
-
-	const attribute_value_ids = Object.values(state.filtros || {}).filter(Boolean);
-
-	api("search_products", {
-		category_ids: [state.apertura, state.modelo].filter(Boolean),
-		attribute_value_ids,
-	}).then((res) => {
-		if (handleError(res)) return;
-
-		log("Products found", { count: res.products?.length || 0 });
-
-		if (!res.products || res.products.length === 0) {
-			container.innerHTML = `
-        <h2>Productos</h2>
-        <p>No se encontraron productos con esos filtros.</p>
-        <button class="btn btn-outline-secondary" onclick="goBack()">Atrás</button>
-      `;
-			return;
-		}
-
-		container.innerHTML = `
-      <h2 class="mb-4">Productos</h2>
-      <div class="row row-cols-1 row-cols-md-3 g-4">
-        ${res.products
-			.map(
-				(p) => `
-            <div class="col">
-              <div class="card h-100 shadow-sm border-0" data-action="select-producto" data-id="${escapeAttr(p.id)}" data-name="${escapeAttr(p.name)}" data-price="${escapeAttr(p.price)}" style="cursor: pointer;">
-                <div class="card-img-top-wrapper p-3" style="height: 200px; display: flex; align-items: center; justify-content: center;">
-                  <img src="${p.image}" class="img-fluid" alt="${escapeHtml(p.name)}" style="max-height: 100%; object-fit: contain;" />
-                </div>
-                <div class="card-body d-flex flex-column">
-                  <h5 class="card-title fw-bold">${escapeHtml(p.name)}</h5>
-                  <p class="card-text text-sand fw-bold fs-4 mt-auto">${parseNumber(p.price).toFixed(2)}€</p>
-                </div>
-              </div>
-            </div>
-          `,
-			)
-			.join("")}
-      </div>
-    `;
-	});
-}
-
-function selectProducto(id, name, price) {
+function selectProducto(id, name, price, image) {
 	const validId = parseNumber(id, 0);
 	if (!validId) return;
+
 	const from = state.step;
 	state.producto = validId;
 	state.producto_nombre = name || null;
 	state.producto_precio = price || null;
-	state.step = 5;
-	logStepChange(from, 5);
-	log("Producto selected", { id: validId, name, price });
+	state.producto_imagen = image || null;
+	state.step = 4; // Ahora paso 4 es Dimensiones
+	logStepChange(from, 4);
+	log("Producto selected", { id: validId, name, price, image });
 	saveState();
 	render();
 }
@@ -533,37 +714,6 @@ function renderDimensiones() {
   `;
 }
 
-function saveDimensiones() {
-	const heightEl = document.getElementById("height");
-	const widthEl = document.getElementById("width");
-
-	const height = parseNumber(heightEl?.value, 0);
-	const width = parseNumber(widthEl?.value, 0);
-
-	if (height <= 0 || width <= 0) {
-		alert("Dimensiones inválidas");
-		return;
-	}
-
-	if (height < MIN_DIMENSION || width < MIN_DIMENSION) {
-		alert(`Las dimensiones deben ser al menos ${MIN_DIMENSION} cm`);
-		return;
-	}
-
-	if (height > MAX_DIMENSION || width > MAX_DIMENSION) {
-		alert(`Las dimensiones no pueden superar ${MAX_DIMENSION} cm`);
-		return;
-	}
-
-	const from = state.step;
-	state.dimensiones = { height, width };
-	state.step = 6;
-	logStepChange(from, 6);
-	log("Dimensiones saved", { height, width });
-	saveState();
-	render();
-}
-
 function renderResumen() {
 	const container = document.getElementById("madu-content");
 	if (!container) return;
@@ -576,18 +726,39 @@ function renderResumen() {
 	container.innerHTML = `
     <div class="row justify-content-center">
       <div class="col-lg-8">
-        <h2 class="mb-4 fw-bold">Resumen del Pedido</h2>
-        <div class="card border-0 shadow-sm">
-          <div class="card-body p-4">
+        <div class="text-center mb-4">
+          <div class="mb-3">
+            <i class="fas fa-check-circle fa-3x text-sand"></i>
+          </div>
+          <h2 class="fw-bold">Resumen del Pedido</h2>
+          <p class="text-muted">Revisa los detalles de tu configuración antes de crear el presupuesto</p>
+        </div>
+
+        <div class="card border-0 shadow-sm overflow-hidden">
+          <div class="card-body p-4 p-lg-5">
+            <!-- Product Image Banner -->
+            ${state.producto_imagen ? `
+            <div class="text-center mb-4 pb-4 border-bottom">
+              <img src="${escapeHtml(state.producto_imagen)}" alt="${escapeHtml(state.producto_nombre || 'Producto')}" 
+                   class="img-fluid rounded shadow-sm" style="max-height: 200px; max-width: 100%;"/>
+              <h4 class="fw-bold mt-3 mb-1">${escapeHtml(state.producto_nombre || state.producto)}</h4>
+              <p class="text-sand fw-bold fs-4 mb-0">${precio.toFixed(2)}€/m²</p>
+            </div>
+            ` : ''}
+
             <div class="row g-4">
+              <!-- Selección -->
               <div class="col-md-6">
-                <h5 class="fw-bold mb-3 text-sand">Selección</h5>
+                <div class="d-flex align-items-center mb-3">
+                  <i class="fas fa-th-large fa-lg text-sand me-3"></i>
+                  <h5 class="fw-bold mb-0">Selección</h5>
+                </div>
                 <dl class="row mb-0">
                   ${
 						state.apertura_nombre
 							? `
-                  <dt class="col-sm-4 text-muted">Apertura</dt>
-                  <dd class="col-sm-8 fw-medium">${escapeHtml(state.apertura_nombre)}</dd>
+                  <dt class="col-sm-5 text-muted small">Apertura</dt>
+                  <dd class="col-sm-7 fw-medium">${escapeHtml(state.apertura_nombre)}</dd>
                   `
 							: ""
 					}
@@ -595,43 +766,52 @@ function renderResumen() {
                   ${
 						state.modelo_nombre
 							? `
-                  <dt class="col-sm-4 text-muted">Modelo</dt>
-                  <dd class="col-sm-8 fw-medium">${escapeHtml(state.modelo_nombre)}</dd>
+                  <dt class="col-sm-5 text-muted small">Modelo</dt>
+                  <dd class="col-sm-7 fw-medium">${escapeHtml(state.modelo_nombre)}</dd>
                   `
 							: ""
 					}
 
-                  <dt class="col-sm-4 text-muted">Producto</dt>
-                  <dd class="col-sm-8 fw-medium">${escapeHtml(state.producto_nombre || state.producto)}</dd>
+                  <dt class="col-sm-5 text-muted small">Producto</dt>
+                  <dd class="col-sm-7 fw-medium">${escapeHtml(state.producto_nombre || state.producto)}</dd>
                 </dl>
               </div>
+
+              <!-- Dimensiones -->
               <div class="col-md-6">
-                <h5 class="fw-bold mb-3 text-sand">Dimensiones</h5>
+                <div class="d-flex align-items-center mb-3">
+                  <i class="fas fa-ruler-combined fa-lg text-sand me-3"></i>
+                  <h5 class="fw-bold mb-0">Dimensiones</h5>
+                </div>
                 <dl class="row mb-0">
-                  <dt class="col-sm-4 text-muted">Altura</dt>
-                  <dd class="col-sm-8 fw-medium">${escapeHtml(height)} cm</dd>
+                  <dt class="col-sm-5 text-muted small">Altura</dt>
+                  <dd class="col-sm-7 fw-medium"><strong>${escapeHtml(height)}</strong> cm</dd>
 
-                  <dt class="col-sm-4 text-muted">Anchura</dt>
-                  <dd class="col-sm-8 fw-medium">${escapeHtml(width)} cm</dd>
+                  <dt class="col-sm-5 text-muted small">Anchura</dt>
+                  <dd class="col-sm-7 fw-medium"><strong>${escapeHtml(width)}</strong> cm</dd>
 
-                  <dt class="col-sm-4 text-muted">Área</dt>
-                  <dd class="col-sm-8 fw-medium">${escapeHtml(area)} cm² (${(area / 10000).toFixed(2)} m²)</dd>
+                  <dt class="col-sm-5 text-muted small">Área total</dt>
+                  <dd class="col-sm-7 fw-bold text-sand"><strong>${(area / 10000).toFixed(2)}</strong> m²</dd>
                 </dl>
               </div>
             </div>
+
+            <!-- Pricing Box -->
             ${
 				state.producto_precio
 					? `
             <div class="row mt-4">
               <div class="col-12">
-                <div class="bg-light rounded p-3">
-                  <div class="d-flex justify-content-between align-items-center">
-                    <span class="fw-bold">Precio unitario:</span>
-                    <span class="fs-5">${precio.toFixed(2)}€/m²</span>
-                  </div>
-                  <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
-                    <span class="fw-bold fs-5">Total estimado:</span>
-                    <span class="fw-bold fs-4 text-sand">${subtotal.toFixed(2)}€</span>
+                <div class="bg-gradient rounded-3 p-4" style="background: linear-gradient(135deg, #fdf9f2 0%, #fff 100%); border: 1px solid #f0e6d2;">
+                  <div class="row align-items-center g-3">
+                    <div class="col-md-6">
+                      <p class="text-muted mb-1">Precio unitario</p>
+                      <p class="fs-5 fw-bold mb-0">${precio.toFixed(2)}€<span class="small text-muted fw-normal">/m²</span></p>
+                    </div>
+                    <div class="col-md-6 text-md-end">
+                      <p class="text-muted mb-1">Total estimado</p>
+                      <p class="fs-2 fw-bold text-sand mb-0">${subtotal.toFixed(2)}€</p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -639,13 +819,16 @@ function renderResumen() {
             `
 					: ""
 			}
+
             <hr class="my-4"/>
-            <div class="d-flex gap-2 justify-content-between">
-              <button class="btn btn-outline-secondary" onclick="goBack()">
-                <i class="fas fa-arrow-left"></i> Atrás
+
+            <!-- Actions -->
+            <div class="d-flex flex-column flex-sm-row gap-2 justify-content-between">
+              <button class="btn btn-outline-secondary btn-lg" onclick="goBack()">
+                <i class="fas fa-arrow-left me-2"></i> Atrás
               </button>
               <button class="btn btn-primary btn-lg px-5" onclick="crearPedido()">
-                Crear presupuesto <i class="fas fa-arrow-right"></i>
+                <i class="fas fa-file-alt me-2"></i> Crear presupuesto
               </button>
             </div>
           </div>
@@ -689,10 +872,8 @@ function canGoToStep(step) {
 		case 3:
 			return !!state.modelo;
 		case 4:
-			return true;
-		case 5:
 			return !!state.producto;
-		case 6:
+		case 5:
 			return state.dimensiones?.height && state.dimensiones?.width;
 		default:
 			return true;
@@ -712,20 +893,8 @@ function initMaduApp() {
 		state.step = 1;
 	}
 
-	// Cargar atributos de filtros al iniciar
-	if (!filterAttributes) {
-		const category_ids = [state.apertura, state.modelo].filter(Boolean);
-		api("get_attributes", { category_ids }).then((res) => {
-			if (!handleError(res)) {
-				filterAttributes = res;
-				// Si estamos en paso 3 o el sidebar está visible, renderizar
-				const sidebar = document.getElementById("madu-filters-sidebar");
-				if (sidebar && !sidebar.classList.contains("d-none")) {
-					renderFiltersSidebar();
-				}
-			}
-		});
-	}
+	// Cargar atributos de filtros al iniciar (sin render)
+	loadFilterAttributes();
 
 	log("App ready", { step: state.step });
 	render();
@@ -740,15 +909,59 @@ function initMaduApp() {
 	}
 })();
 
+function loadProducts(page = 1) {
+	const attribute_value_ids = Object.values(state.filtros || {}).filter(Boolean);
+
+	api("search_products", {
+		category_ids: [state.apertura, state.modelo].filter(Boolean),
+		attribute_value_ids,
+		page: page,
+		limit: 20,
+	}).then((res) => {
+		if (handleError(res)) {
+			if (page === 1) {
+				state.pagination.products = [];
+				state.pagination.total_count = 0;
+				state.pagination.has_next = false;
+				renderProductsSection();
+			}
+			return;
+		}
+
+		const newProducts = res.products || [];
+		const pagination = res.pagination || {};
+
+		if (page === 1) {
+			state.pagination.products = newProducts;
+		} else {
+			state.pagination.products = [...state.pagination.products, ...newProducts];
+		}
+		state.pagination.current_page = pagination.current_page || page;
+		state.pagination.total_count = pagination.total_count || 0;
+		state.pagination.has_next = pagination.has_next || false;
+		state.pagination.loading_more = false;
+
+		renderProductsSection();
+	});
+}
+
+function loadMoreProducts() {
+	if (state.pagination.loading_more || !state.pagination.has_next) return;
+
+	state.pagination.loading_more = true;
+	loadProducts(state.pagination.current_page + 1);
+}
+
 window.selectApertura = selectApertura;
 window.selectModelo = selectModelo;
 window.setFiltro = setFiltro;
-window.goProductos = goProductos;
 window.goToStep = goToStep;
 window.goBack = goBack;
 window.selectProducto = selectProducto;
 window.saveDimensiones = saveDimensiones;
 window.crearPedido = crearPedido;
+window.toggleFiltersSection = toggleFiltersSection;
+window.loadMoreProducts = loadMoreProducts;
 
 document.addEventListener("click", (e) => {
 	const el = e.target.closest("[data-action]");
@@ -765,10 +978,7 @@ document.addEventListener("click", (e) => {
 			selectModelo(parseInt(el.dataset.id), el.dataset.name);
 			break;
 		case "select-producto":
-			selectProducto(parseInt(el.dataset.id), el.dataset.name, el.dataset.price);
-			break;
-		case "go-productos":
-			goProductos();
+			selectProducto(parseInt(el.dataset.id), el.dataset.name, el.dataset.price, el.dataset.image);
 			break;
 		case "save-dimensiones":
 			saveDimensiones();

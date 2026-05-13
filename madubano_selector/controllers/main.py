@@ -238,6 +238,16 @@ class MadubanoSelectorController(http.Controller):
         category_ids = payload.get('category_ids', [])
         attribute_value_ids = payload.get('attribute_value_ids', [])
 
+        # Parámetros de paginación
+        page = int(payload.get('page', 1))
+        limit = int(payload.get('limit', 20))
+
+        # Validar parámetros
+        if page < 1:
+            page = 1
+        if limit < 1 or limit > 50:  # Límite máximo de 50 productos por página
+            limit = 20
+
         domain = [
             ('sale_ok', '=', True),
             ('website_published', '=', True),
@@ -257,7 +267,17 @@ class MadubanoSelectorController(http.Controller):
                 )
             )
 
-        products = request.env['product.product'].sudo().search(domain)
+        # Obtener total de productos sin paginación para metadatos
+        total_count = request.env['product.product'].sudo().search_count(domain)
+
+        # Calcular offset y aplicar paginación
+        offset = (page - 1) * limit
+        products = request.env['product.product'].sudo().search(domain, offset=offset, limit=limit)
+
+        # Calcular metadatos de paginación
+        total_pages = (total_count + limit - 1) // limit if total_count > 0 else 1
+        has_next = page < total_pages
+        has_prev = page > 1
 
         return {
             'products': [
@@ -268,7 +288,15 @@ class MadubanoSelectorController(http.Controller):
                     'image': f'/web/image/product.product/{p.id}/image_1920',
                 }
                 for p in products
-            ]
+            ],
+            'pagination': {
+                'total_count': total_count,
+                'current_page': page,
+                'total_pages': total_pages,
+                'limit': limit,
+                'has_next': has_next,
+                'has_prev': has_prev,
+            }
         }
 
     def _get_product_detail(self, payload):
