@@ -200,7 +200,8 @@ class MadubanoSelectorController(http.Controller):
             ('website_published', '=', True),
         ]
         if category_ids:
-            domain.append(('public_categ_ids', 'in', category_ids))
+            for cat_id in category_ids:
+                domain.append(('public_categ_ids', 'in', [cat_id]))
 
         products = request.env['product.product'].sudo().search(domain)
 
@@ -234,7 +235,8 @@ class MadubanoSelectorController(http.Controller):
             ('website_published', '=', True),
         ]
         if category_ids:
-            domain.append(('public_categ_ids', 'in', category_ids))
+            for cat_id in category_ids:
+                domain.append(('public_categ_ids', 'in', [cat_id]))
         if selected_attr_value_ids:
             domain.append((
                 'product_template_attribute_value_ids.product_attribute_value_id',
@@ -284,7 +286,8 @@ class MadubanoSelectorController(http.Controller):
 
         # Filtro por categorías públicas
         if category_ids:
-            domain.append(('public_categ_ids', 'in', category_ids))
+            for cat_id in category_ids:
+                domain.append(('public_categ_ids', 'in', [cat_id]))
 
         # Filtro por atributos (clave)
         if attribute_value_ids:
