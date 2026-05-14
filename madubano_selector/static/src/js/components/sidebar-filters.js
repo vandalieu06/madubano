@@ -25,6 +25,18 @@ window.Madu = window.Madu || {};
         Madu.State.get("modelo"),
       ].filter(Boolean);
 
+      var filtros = Madu.State.get("filtros") || {};
+      var activeValues = [];
+      for (var k in filtros) {
+        if (filtros[k] != null) activeValues.push(filtros[k]);
+      }
+
+      if (activeValues.length > 0) {
+        return Madu.Api.getAvailableAttributes(catIds, activeValues).then(function (res) {
+          self._attributes = (res && res.attributes) || {};
+        });
+      }
+
       return Madu.Api.getAttributes(catIds).then(function (res) {
         self._attributes = res || {};
       });

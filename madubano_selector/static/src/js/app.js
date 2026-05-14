@@ -278,9 +278,8 @@ window.Madu = window.Madu || {};
             var newVal = current[fkey] === fval ? null : fval;
             Madu.State.setFiltro(fkey, newVal);
 
-            /* re-render filters and products */
+            /* reload products and filters */
             if (Madu.State.get("step") === 3) {
-              Madu.SidebarFilters.render();
               Madu.Steps.Catalogo.reload();
             }
             break;
@@ -289,7 +288,6 @@ window.Madu = window.Madu || {};
           case "clear-filters":
             Madu.State.clearFiltros();
             if (Madu.State.get("step") === 3) {
-              Madu.SidebarFilters.render();
               Madu.Steps.Catalogo.reload();
             }
             break;

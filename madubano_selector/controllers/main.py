@@ -289,15 +289,18 @@ class MadubanoSelectorController(http.Controller):
             for cat_id in category_ids:
                 domain.append(('public_categ_ids', 'in', [cat_id]))
 
-        # Filtro por atributos (clave)
+        # Filtro por atributos (AND entre grupos de atributos)
         if attribute_value_ids:
-            domain.append(
-                (
+            attr_values = request.env['product.attribute.value'].sudo().browse(attribute_value_ids)
+            by_attr = {}
+            for v in attr_values:
+                by_attr.setdefault(v.attribute_id.id, []).append(v.id)
+            for val_ids in by_attr.values():
+                domain.append((
                     'product_template_attribute_value_ids.product_attribute_value_id',
                     'in',
-                    attribute_value_ids,
-                )
-            )
+                    val_ids,
+                ))
 
         # Obtener total de productos sin paginación para metadatos
         total_count = request.env['product.product'].sudo().search_count(domain)
