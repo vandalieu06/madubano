@@ -4,9 +4,8 @@ window.Madu = window.Madu || {};
   var steps = [
     { num: 1, label: "Apertura" },
     { num: 2, label: "Modelo" },
-    { num: 3, label: "Productos" },
-    { num: 4, label: "Dimensiones" },
-    { num: 5, label: "Resumen" },
+    { num: 3, label: "Configurador" },
+    { num: 4, label: "Resumen" },
   ];
 
   Madu.Stepper = {

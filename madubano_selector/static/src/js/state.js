@@ -9,7 +9,7 @@ window.Madu = window.Madu || {};
     apertura_nombre: null,
     modelo: null,
     modelo_nombre: null,
-    filtros: {},
+    atributos_seleccionados: {},
     producto: null,
     producto_nombre: null,
     producto_precio: null,
@@ -59,18 +59,6 @@ window.Madu = window.Madu || {};
       emit("change:" + key, value);
     },
 
-    setFiltro: function (attrKey, value) {
-      state.data.filtros[attrKey] = value;
-      save();
-      emit("change:filtros");
-    },
-
-    clearFiltros: function () {
-      state.data.filtros = {};
-      save();
-      emit("change:filtros");
-    },
-
     setDimensiones: function (height, width) {
       state.data.dimensiones = { height: height, width: width };
       save();
@@ -117,9 +105,7 @@ window.Madu = window.Madu || {};
         case 3:
           return !!s.modelo;
         case 4:
-          return !!s.producto;
-        case 5:
-          return !!(s.dimensiones && s.dimensiones.height && s.dimensiones.width);
+          return true;
         default:
           return true;
       }
@@ -133,10 +119,8 @@ window.Madu = window.Madu || {};
         case 2:
           return !!s.modelo;
         case 3:
-          return !!s.producto;
+          return false;
         case 4:
-          return !!(s.dimensiones && s.dimensiones.height && s.dimensiones.width);
-        case 5:
           return true;
         default:
           return false;
