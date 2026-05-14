@@ -346,12 +346,14 @@ Madu.Steps = Madu.Steps || {};
 
       if (hValid && wValid) {
         Madu.State.setDimensiones(h, w);
+        Madu.State.set("config_completado", true);
         var area = (h * w) / 10000;
         var subtotal = precio * area;
         if (totalEl) totalEl.textContent = subtotal.toFixed(2) + " €";
         if (totalBox) totalBox.style.display = "flex";
       } else {
         Madu.State.setDimensiones(0, 0);
+        Madu.State.set("config_completado", false);
         if (totalBox) totalBox.style.display = "none";
       }
 
@@ -501,6 +503,7 @@ Madu.Steps = Madu.Steps || {};
       }
 
       Madu.State.set("atributos_seleccionados", newSel);
+      Madu.State.set("config_completado", false);
       loadAndRenderWizard();
     },
 

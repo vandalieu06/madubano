@@ -10,6 +10,7 @@ window.Madu = window.Madu || {};
     modelo: null,
     modelo_nombre: null,
     atributos_seleccionados: {},
+    config_completado: false,
     producto: null,
     producto_nombre: null,
     producto_precio: null,
@@ -105,7 +106,7 @@ window.Madu = window.Madu || {};
         case 3:
           return !!s.modelo;
         case 4:
-          return true;
+          return !!s.config_completado;
         default:
           return true;
       }
@@ -119,7 +120,7 @@ window.Madu = window.Madu || {};
         case 2:
           return !!s.modelo;
         case 3:
-          return false;
+          return !!s.config_completado;
         case 4:
           return true;
         default:
