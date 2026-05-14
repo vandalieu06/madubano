@@ -373,6 +373,8 @@ class MadubanoSelectorController(http.Controller):
         product_id = payload.get('product_id')
         height = payload.get('height')
         width = payload.get('width')
+        apertura_name = payload.get('apertura_name', '')
+        modelo_name = payload.get('modelo_name', '')
 
         if not product_id:
             return {'error': 'Missing product_id'}
@@ -401,12 +403,20 @@ class MadubanoSelectorController(http.Controller):
         # CREAR PEDIDO
         partner = request.env.ref('base.public_partner')
 
+        origin_parts = []
+        if apertura_name:
+            origin_parts.append(f'Apertura: {apertura_name}')
+        if modelo_name:
+            origin_parts.append(f'Modelo: {modelo_name}')
+        origin = ' | '.join(origin_parts) if origin_parts else False
+
         order = (
             request.env['sale.order']
             .sudo()
             .create(
                 {
                     'partner_id': partner.id,
+                    'origin': origin,
                 }
             )
         )
@@ -427,7 +437,32 @@ class MadubanoSelectorController(http.Controller):
 
         return {
             'order_id': order.id,
+            'order_name': order.name,
             'line_id': line.id,
             'qty': qty,
             'status': 'ok',
         }
+
+    @http.route(
+        '/madubano/selector/print-presupuesto/<int:order_id>',
+        type='http',
+        auth='public',
+        methods=['GET'],
+    )
+    def print_presupuesto(self, order_id):
+        order = request.env['sale.order'].sudo().browse(order_id)
+        if not order.exists():
+            return request.not_found()
+
+        report = request.env.ref('madubano_selector.action_report_presupuesto').sudo()
+        pdf_content, _ = report.sudo()._render_qweb_pdf(order.ids)
+
+        pdfheaders = [
+            ('Content-Type', 'application/pdf'),
+            ('Content-Length', len(pdf_content)),
+            (
+                'Content-Disposition',
+                f'attachment; filename="Presupuesto_{order.name}.pdf"',
+            ),
+        ]
+        return request.make_response(pdf_content, headers=pdfheaders)

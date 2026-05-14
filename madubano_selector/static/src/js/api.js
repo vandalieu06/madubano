@@ -95,11 +95,13 @@ window.Madu = window.Madu || {};
       return call("get_featured_products", { limit: limit || 8 });
     },
 
-    createQuotation: function (productId, height, width) {
+    createQuotation: function (productId, height, width, aperturaName, modeloName) {
       return call("create_quotation", {
         product_id: productId,
         height: height,
         width: width,
+        apertura_name: aperturaName,
+        modelo_name: modeloName,
       });
     },
   };

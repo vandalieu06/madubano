@@ -15,12 +15,39 @@ Madu.Steps = Madu.Steps || {};
     );
   }
 
+  function successScreen(s) {
+    var orderName = s.get("order_name") || "";
+    return (
+      '<div class="madu-resumen">' +
+      '<div class="madu-resumen__card">' +
+      '<div class="madu-resumen__header">' +
+      '<div class="madu-resumen__check">✓</div>' +
+      '<h2 class="madu-resumen__title">Presupuesto creado correctamente</h2>' +
+      '<p class="madu-resumen__subtitle">Referencia: <strong>' +
+      Madu.Util.esc(orderName) +
+      "</strong></p>" +
+      "</div>" +
+      '<div class="madu-resumen__actions">' +
+      '<button class="madu-btn madu-btn--primary madu-btn--lg" data-action="download-pdf" style="flex:1">Descargar Presupuesto PDF</button>' +
+      '<button class="madu-btn madu-btn--secondary madu-btn--lg" data-action="nueva-seleccion">Nueva selección</button>' +
+      "</div>" +
+      "</div>" +
+      "</div>"
+    );
+  }
+
   Madu.Steps.Resumen = {
     render: function () {
       var container = document.getElementById("madu-content");
       if (!container) return;
 
       var s = Madu.State;
+
+      if (s.get("order_id")) {
+        container.innerHTML = successScreen(s);
+        return;
+      }
+
       var dims = s.get("dimensiones") || {};
       var h = dims.height || 0;
       var w = dims.width || 0;
@@ -58,7 +85,7 @@ Madu.Steps = Madu.Steps || {};
         detail("Anchura", w + " cm") +
         "</div>" +
         '<div class="madu-resumen__pricing">' +
-        '<div>' +
+        "<div>" +
         '<p class="madu-resumen__pricing-label">' +
         area.toFixed(2) +
         " m² × " +

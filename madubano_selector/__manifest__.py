@@ -9,6 +9,7 @@
         'views/website_sale_template.xml',
         'views/sale_order_views.xml',
         'views/templates.xml',
+        'views/report_presupuesto.xml',
     ],
     'assets': {
         'web.assets_frontend': [

@@ -212,13 +212,15 @@ window.Madu = window.Madu || {};
           case "crear-pedido":
             var dims = Madu.State.get("dimensiones") || {};
             var prodId = Madu.State.get("producto");
+            var aperturaName = Madu.State.get("apertura_nombre");
+            var modeloName = Madu.State.get("modelo_nombre");
             if (!prodId || !dims.height || !dims.width) return;
 
             var btn = el;
             btn.disabled = true;
             btn.textContent = "Creando...";
 
-            Madu.Api.createQuotation(prodId, dims.height, dims.width)
+            Madu.Api.createQuotation(prodId, dims.height, dims.width, aperturaName, modeloName)
               .then(function (res) {
                 if (!res || res.error) {
                   alert(
@@ -229,8 +231,8 @@ window.Madu = window.Madu || {};
                   btn.innerHTML = "Crear presupuesto";
                   return;
                 }
-                alert("Presupuesto creado correctamente.");
-                Madu.State.reset();
+                Madu.State.set("order_id", res.order_id);
+                Madu.State.set("order_name", res.order_name);
                 self.render();
               })
               .catch(function (err) {
@@ -238,6 +240,18 @@ window.Madu = window.Madu || {};
                 btn.disabled = false;
                 btn.innerHTML = "Crear presupuesto";
               });
+            break;
+
+          case "download-pdf":
+            var oid = Madu.State.get("order_id");
+            if (oid) {
+              window.open("/madubano/selector/print-presupuesto/" + oid, "_blank");
+            }
+            break;
+
+          case "nueva-seleccion":
+            Madu.State.reset();
+            self.render();
             break;
 
           /* ─── SIDEBAR: Toggle filter group ─── */
